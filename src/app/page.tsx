@@ -75,7 +75,7 @@ export default function Home() {
           <div className="price">
             <h3>Pro</h3>
             <strong>$19/month</strong>
-            <p>100 checks · Every minute or longer · Multiple webhooks · 90-day history</p>
+            <p>100 checks · Every minute or longer · Webhook &amp; email alerts · 90-day history</p>
             <ButtonLink href="/app">Sign in to upgrade</ButtonLink>
           </div>
         </section>
