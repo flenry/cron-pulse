@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { labels } from '@/lib/status';
 
-export function Copy({value, label}: {value:string, label:string}) {
+export function Copy({ value, label }: { value: string; label: string }) {
   const [feedback, setFeedback] = useState('');
   async function copy() {
     try {
@@ -12,11 +12,19 @@ export function Copy({value, label}: {value:string, label:string}) {
     } catch {
       window.prompt('Copy this value', value);
     }
-    setTimeout(() => setFeedback(''),1800);
+    setTimeout(() => setFeedback(''), 1800);
   }
-  return <button type="button" className="control" onClick={copy}>{feedback || label}</button>;
+  return (
+    <button type="button" className="control" onClick={copy}>
+      {feedback || label}
+    </button>
+  );
 }
 
-export function Status({status}: {status:keyof typeof labels}) {
-  return <span role="status" className={'signal ' + status}>{labels[status]}</span>;
+export function Status({ status }: { status: keyof typeof labels }) {
+  return (
+    <span role="status" className={'signal ' + status}>
+      {labels[status]}
+    </span>
+  );
 }
