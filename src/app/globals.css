@@ -193,6 +193,10 @@ code {
   padding: 8px 10px;
   background: var(--surface-2);
 }
+.terminal button {
+  flex: none;
+  white-space: nowrap;
+}
 .terminal code,
 pre,
 .workspace,
