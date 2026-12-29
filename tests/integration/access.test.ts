@@ -1,3 +1,7 @@
+import { eq } from 'drizzle-orm';
+import { checks, pings, users } from '@/db/schema';
+import { evaluate, saveCheck, ping } from '@/lib/monitor';
+
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { drizzle } from 'drizzle-orm/postgres-js';
@@ -12,9 +16,10 @@ const url = process.env.DATABASE_URL;
 const client = url ? postgres(url, { max: 4 }) : undefined;
 const database = client ? drizzle(client) : undefined;
 
+beforeAll(async () => { if (database) await migrate(database, { migrationsFolder: 'drizzle' }); });
+afterAll(async () => { await client?.end(); });
+
 describe.skipIf(!database)('subscription access against Postgres', () => {
-  beforeAll(async () => { await migrate(database!, { migrationsFolder: 'drizzle' }); });
-  afterAll(async () => { await client?.end(); });
 
   it('redeems once, rejects expired links, and revokes sessions', async () => {
     const db = database!;
@@ -60,10 +65,6 @@ describe.skipIf(!database)('subscription access against Postgres', () => {
   });
 });
 
-import { eq } from 'drizzle-orm';
-import { checks, pings, users } from '@/db/schema';
-import { evaluate, saveCheck, ping } from '@/lib/monitor';
-
 describe.skipIf(!database)('heartbeat monitoring', () => {
   const settings = { name: 'Backup', intervalSeconds: 300, graceSeconds: 10 };
   async function owner() {
@@ -91,7 +92,7 @@ describe.skipIf(!database)('heartbeat monitoring', () => {
     const db = database!;
     const id = await owner();
     const check = await saveCheck(db, id, settings);
-    const send = vi.fn(async () => {});
+    const send = vi.fn<(entry: typeof check, email:string) => Promise<void>>().mockResolvedValue(undefined);
     const beat = (kind: 'success' | 'fail') => ping(db, check.token, kind, { durationMs: 123, exitCode: 0, note: '💚'.repeat(700) }, send);
     await beat('success');
     expect(send).not.toHaveBeenCalled();
@@ -101,7 +102,7 @@ describe.skipIf(!database)('heartbeat monitoring', () => {
     expect(send).toHaveBeenCalledTimes(1);
     await Promise.all([beat('success'), beat('success')]);
     await beat('fail');
-    expect(send.mock.calls.map(call => (call as unknown as [{status:string}])[0].status)).toEqual(['down','up','down']);
+    expect(send.mock.calls.map(call => call[0].status)).toEqual(['down','up','down']);
     const rows = await db.select().from(pings).where(eq(pings.checkId, check.id));
     expect(rows).toHaveLength(5);
     expect(Array.from(rows[0].note!)).toHaveLength(500);

@@ -1,37 +1,44 @@
 import Script from 'next/script';
 import { ButtonLink } from '@/factory/ui/ui';
-import { billingProvider } from '@/lib/billing';
+import { origin } from '@/lib/site';
+import { Brand } from './brand';
+import { Simulator } from './simulator';
 
 export default function Home() {
   const domain = process.env.NEXT_PUBLIC_ANALYTICS_DOMAIN;
   const src = process.env.NEXT_PUBLIC_ANALYTICS_SRC;
-  const test = billingProvider().mode === 'test';
   return (
     <>
       {domain && src?.startsWith('https://') && <Script src={src} data-domain={domain} />}
-      <header className="k-nav">
-        <div className="k-container flex items-center justify-between gap-4 py-3">
-          <span className="k-strong wrap-anywhere">cron-pulse</span>
-          <ButtonLink className="shrink-0" variant="secondary" href="/login">Sign in</ButtonLink>
-        </div>
+      <header className="rule">
+        <nav className="k-container spread mast"><Brand/><div className="actions">
+          <a href="#pricing" className="k-navlink">Pricing</a>
+          <ButtonLink variant="secondary" href="/login">Sign in</ButtonLink>
+        </div></nav>
       </header>
-      <main className="k-container k-section">
-        <p className="k-eyebrow">Plans</p>
-        <h1 className="k-display mt-4">Choose your workspace</h1>
-        <p className="k-lead mt-5">Use your email to sign in. You can change plans from your account.</p>
-        {test && <p className="k-badge mt-6">Test mode · No money is taken</p>}
-        <div className="mt-12 divide-y divide-[var(--line)] border-y border-[var(--line)]">
-          {[
-            ['Free', 'No payment required', 'Personal workspace with email sign-in.', 'Start free'],
-            ['Pro', test ? 'Simulated subscription' : 'See price at checkout', 'Pro access with self-service billing.', 'Sign in to upgrade'],
-          ].map(([name, price, note, action]) => (
-            <section key={name} className="grid items-center gap-5 py-8 md:grid-cols-[1fr_2fr_1fr]">
-              <h2 className="k-h2">{name}</h2>
-              <div><p className="k-strong">{price}</p><p className="k-muted mt-1">{note}</p></div>
-              <ButtonLink className="md:justify-self-end" variant={name === 'Free' ? 'secondary' : 'primary'} href="/app">{action}</ButtonLink>
-            </section>
-          ))}
+      <main className="k-container">
+        <div className="hero">
+          <div>
+            <p className="micro">Cron & heartbeat monitoring</p>
+            <h1>Know when a job <span>goes quiet.</span></h1>
+            <p className="k-lead">Add one curl command to your backup, sync or scheduled task. Get an email or webhook when it fails or misses a run.</p>
+            <div className="actions"><ButtonLink href="/app">Start free</ButtonLink><span className="k-muted">5 checks · No card required</span></div>
+          </div>
+          <Simulator origin={origin}/>
         </div>
+        <section className="proof">
+          <h2 className="k-h2">From the first ping<br/>to recovery.</h2>
+          <div>
+            <p><strong>After a successful run</strong>Send a GET or POST to your private ping URL. Include duration and exit code to keep a run history.</p>
+            <p><strong>When a job runs late</strong>Set a grace period for slow runs. Append <code>/fail</code> to report a failure immediately.</p>
+            <p><strong>When it comes back</strong>Get one outage alert and one recovery notice in email, Slack or Discord.</p>
+          </div>
+        </section>
+        <section id="pricing">
+          <h2 className="k-h2">Pricing</h2>
+          <div className="price"><h3>Free</h3><strong>$0</strong><p>5 checks · Every 5 minutes or longer · One webhook per check</p><ButtonLink href="/app" variant="secondary">Create account</ButtonLink></div>
+          <div className="price"><h3>Pro</h3><strong>$19/month</strong><p>100 checks · Every minute or longer · Multiple webhooks · 90-day history</p><ButtonLink href="/app">Sign in to upgrade</ButtonLink></div>
+        </section>
       </main>
     </>
   );
