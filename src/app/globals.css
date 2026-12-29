@@ -197,7 +197,12 @@ code {
   flex: none;
   white-space: nowrap;
 }
-.terminal code,
+.terminal code {
+  min-width: 0;
+  flex: 1;
+  overflow-x: auto;
+  white-space: nowrap;
+}
 pre,
 .workspace,
 .sim {
