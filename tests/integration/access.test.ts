@@ -59,3 +59,54 @@ describe.skipIf(!database)('subscription access against Postgres', () => {
     expect(await managedPlan(db, userId, stripe)).toBeUndefined();
   });
 });
+
+import { eq } from 'drizzle-orm';
+import { checks, pings, users } from '@/db/schema';
+import { evaluate, saveCheck, ping } from '@/lib/monitor';
+
+describe.skipIf(!database)('heartbeat monitoring', () => {
+  const settings = { name: 'Backup', intervalSeconds: 300, graceSeconds: 10 };
+  async function owner() {
+    const [user] = await database!.insert(users).values({ name: 'Tester', email: randomUUID() + '@example.invalid', createdAt: new Date() }).returning();
+    return user.id;
+  }
+
+  it('serializes plan limits and scopes edits', async () => {
+    const db = database!;
+    const id = await owner();
+    await expect(saveCheck(db, id, { ...settings, intervalSeconds: 60 })).rejects.toThrow(/300/);
+    await expect(saveCheck(db, id, { ...settings, webhookUrl: 'http://127.0.0.1' })).rejects.toThrow();
+    const check = await saveCheck(db, id, settings);
+    await expect(saveCheck(db, await owner(), settings, check.id)).rejects.toThrow(/found/);
+    const attempts = await Promise.allSettled(Array.from({length: 5}, () => saveCheck(db, id, settings)));
+    expect(attempts.filter(a => a.status === 'fulfilled')).toHaveLength(4);
+    await simulate(db, id, 'active');
+    await expect(saveCheck(db, id, { ...settings, intervalSeconds: 59 })).rejects.toThrow(/60/);
+    await saveCheck(db, id, { ...settings, intervalSeconds: 60 });
+    await db.insert(checks).values(Array.from({ length: 94 }, () => ({ ...settings, userId: id, token: randomUUID() })));
+    await expect(saveCheck(db, id, settings)).rejects.toThrow(/100/);
+  });
+
+  it('deduplicates concurrent outages, explicit failures and recoveries', async () => {
+    const db = database!;
+    const id = await owner();
+    const check = await saveCheck(db, id, settings);
+    const send = vi.fn(async () => {});
+    const beat = (kind: 'success' | 'fail') => ping(db, check.token, kind, { durationMs: 123, exitCode: 0, note: '💚'.repeat(700) }, send);
+    await beat('success');
+    expect(send).not.toHaveBeenCalled();
+    await db.update(checks).set({ nextDueAt: new Date(Date.now() - 11000) }).where(eq(checks.id, check.id));
+    await Promise.all([evaluate(db, id, send), evaluate(db, id, send)]);
+    await beat('fail');
+    expect(send).toHaveBeenCalledTimes(1);
+    await Promise.all([beat('success'), beat('success')]);
+    await beat('fail');
+    expect(send.mock.calls.map(call => (call as unknown as [{status:string}])[0].status)).toEqual(['down','up','down']);
+    const rows = await db.select().from(pings).where(eq(pings.checkId, check.id));
+    expect(rows).toHaveLength(5);
+    expect(Array.from(rows[0].note!)).toHaveLength(500);
+    expect(rows[0]).toMatchObject({durationMs:123, exitCode:0});
+    await db.delete(checks).where(eq(checks.id, check.id));
+    expect(await db.select().from(pings).where(eq(pings.checkId, check.id))).toHaveLength(0);
+  });
+});
