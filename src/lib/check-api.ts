@@ -4,6 +4,7 @@ import { checks, pings } from '@/db/schema';
 import { currentUser } from './auth/current';
 import { body, failure, object } from './intake';
 import { Invalid, listChecks, owned, saveCheck } from './monitor';
+import { computeStatus } from './status';
 import { origin } from './site';
 
 export async function handle(request: Request, key?: string) {
@@ -23,7 +24,7 @@ export async function handle(request: Request, key?: string) {
       const history = await db().select().from(pings).where(and(eq(pings.checkId,id),
         before > 0 && Number.isSafeInteger(before) && before < 2147483648 ? lt(pings.id,before) : undefined))
         .orderBy(desc(pings.id)).limit(50);
-      return Response.json({check,history});
+      return Response.json({check:{...check,status:computeStatus(check,new Date())},history});
     }
     if (method === 'DELETE' && id) {
       const [row] = await db().delete(checks).where(owned(user.id,id)).returning({id:checks.id});

@@ -47,9 +47,10 @@ export async function notify(check: Check, to: string) {
   const email = local && !process.env.RESEND_API_KEY ? new MemoryEmailProvider() : new ResendEmailProvider();
   const subject = 'Cron Pulse · ' + check.name + (check.status === 'down' ? ' is down' : ' recovered');
   const text = subject + '\n' + origin + '/app';
+  const chat = text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
   const tasks = [email.send({ to, subject, text })];
   for (const url of check.webhookUrl?.split('\n') ?? []) {
-    tasks.push(post(url, { content: text, text, name: check.name, status: check.status,
+    tasks.push(post(url, { content: text, text: chat, name: check.name, status: check.status,
       at: check.updatedAt, allowed_mentions: {parse: []} }));
   }
   const results = await Promise.allSettled(tasks);

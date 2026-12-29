@@ -6,7 +6,7 @@ import { Button } from '@/factory/ui/ui';
 import { db } from '@/db/client';
 import { requireUser } from '@/lib/auth/current';
 import { billingProvider, billingState } from '@/lib/billing';
-import { managedPlan } from '@/lib/billing/store';
+import { activePlan, managedPlan } from '@/lib/billing/store';
 
 export const metadata = { title: 'Workspace', robots: { index: false } };
 
@@ -14,7 +14,7 @@ export default async function Workspace({ searchParams }: { searchParams: Promis
   const user = await requireUser();
   const provider = billingProvider();
   const test = provider.mode === 'test';
-  const existing = await managedPlan(db(), user.id, provider);
+  const existing = await activePlan(db(), user.id, provider) ?? await managedPlan(db(), user.id, provider);
   const state = billingState(existing?.status);
   const query = await searchParams;
   const checks = await listChecks(db(),user.id);

@@ -8,7 +8,7 @@ type State = 'up' | 'late' | 'down';
 const events = {up:'Ping received', late:'Grace period started', down:'Job failed'};
 
 export function Simulator({origin}: {origin:string}) {
-  const [log,setLog] = useState<{status:State,ms:number,time:string}[]>([{status:'up',ms:45,time:'12:00:00'}]);
+  const [log,setLog] = useState<{status:State,ms:number,time:string}[]>([{status:'up',ms:45,time:'Example'}]);
   const current = log[0];
   function simulate(status: State) {
     const ms = status === 'late' ? 0 : status === 'down' ? 94 : samples[log.length % samples.length];
@@ -29,7 +29,7 @@ export function Simulator({origin}: {origin:string}) {
     </div>
     <div className="terminal spread"><code>{command}</code><Copy value={command} label="Copy"/></div>
     <div className="timeline">{log.slice(0,3).map((entry,index) =>
-      <div className="spread" key={index}><time>{entry.time} UTC</time><span className={entry.status}>{events[entry.status]}</span></div>)}</div>
+      <div className="spread" key={index}><time>{entry.time}{entry.time !== 'Example' && ' UTC'}</time><span className={entry.status}>{events[entry.status]}</span></div>)}</div>
     <p className="micro">Webhook preview</p>
     <pre>{JSON.stringify({name:'postgres-backup',status:current.status})}</pre>
   </section>;
