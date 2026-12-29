@@ -52,8 +52,8 @@ export function intake(kind: 'success' | 'fail') {
       const data = text && request.headers.get('content-type')?.includes('application/json') ? object(text) : {};
       const note = data.note ?? query.get('note') ?? (Object.keys(data).length ? null : text);
       const details = {
-        durationMs: integer(data.durationMs ?? query.get('durationMs'), 0),
-        exitCode: integer(data.exitCode ?? query.get('exitCode'), -2147483648),
+        durationMs: integer(data.durationMs ?? data.duration_ms ?? data.duration ?? query.get('durationMs') ?? query.get('duration_ms') ?? query.get('duration'), 0),
+        exitCode: integer(data.exitCode ?? data.exit_code ?? query.get('exitCode') ?? query.get('exit_code'), -2147483648),
         note: typeof note === 'string' ? note : null,
       };
       const result =

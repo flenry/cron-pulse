@@ -1,8 +1,8 @@
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Button, Field } from '@/factory/ui/ui';
 import { currentUser } from '@/lib/auth/current';
 import { local } from '@/lib/site';
+import { Brand } from '../brand';
 import { Confirm } from './confirm';
 
 export const metadata = { title: 'Sign in', robots: { index: false } };
@@ -14,7 +14,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<Re
   return (
     <main className="k-container k-section">
       <div className="k-narrow grid gap-6">
-        <Link className="k-link" href="/">cron-pulse</Link>
+        <Brand />
         <h1 className="k-h2">Sign in</h1>
         {preview && <p className="k-muted">Local preview opens the link here without sending email.</p>}
         <Confirm>
